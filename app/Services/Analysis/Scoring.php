@@ -8,6 +8,9 @@ use Carbon\CarbonInterface;
 /** Scoring rules shared by every analyzer, so the configured weights mean the same thing everywhere. */
 class Scoring
 {
+    /** Start of the explanation of every article kept by the alert rule; the interface looks for it. */
+    public const ALERT_PREFIX = 'Retenu d’office';
+
     public static function freshness(?CarbonInterface $publishedAt): int
     {
         $age = $publishedAt ? max(0, $publishedAt->diffInDays(now(), false)) : null;

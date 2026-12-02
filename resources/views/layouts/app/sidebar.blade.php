@@ -3,27 +3,36 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white dark:bg-zinc-800">
-        <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+    <body class="min-h-screen bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+        <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200/80 bg-zinc-50/90 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/90">
             <flux:sidebar.header>
                 <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
                 <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
+            @php($counts = app(\App\Services\ReadingCounts::class)->for(auth()->id()))
             <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('Veille technologique')" class="grid">
-                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>Tableau de bord</flux:sidebar.item>
-                    <flux:sidebar.item icon="sun" :href="route('articles.today')" :current="request()->routeIs('articles.today')" wire:navigate>Pertinents du jour</flux:sidebar.item>
-                    <flux:sidebar.item icon="check-badge" :href="route('articles.interesting')" :current="request()->routeIs('articles.interesting')" wire:navigate>Articles pertinents</flux:sidebar.item>
-                    <flux:sidebar.item icon="archive-box-x-mark" :href="route('articles.irrelevant')" :current="request()->routeIs('articles.irrelevant')" wire:navigate>Articles impertinents</flux:sidebar.item>
-                    <flux:sidebar.item icon="clock" :href="route('articles.later')" :current="request()->routeIs('articles.later')" wire:navigate>À lire plus tard</flux:sidebar.item>
-                    <flux:sidebar.item icon="bookmark" :href="route('articles.library')" :current="request()->routeIs('articles.library')" wire:navigate>Ma bibliothèque</flux:sidebar.item>
+                <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>Tableau de bord</flux:sidebar.item>
+
+                <flux:sidebar.group heading="Lecture" class="grid">
+                    <flux:sidebar.item icon="sun" :href="route('articles.today')" :current="request()->routeIs('articles.today')" :badge="$counts['today'] ?: null" wire:navigate>Pertinents du jour</flux:sidebar.item>
+                    <flux:sidebar.item icon="inbox-stack" :href="route('articles.interesting')" :current="request()->routeIs('articles.interesting')" :badge="$counts['to_sort'] ?: null" wire:navigate>À trier</flux:sidebar.item>
+                    <flux:sidebar.item icon="bookmark" :href="route('articles.later')" :current="request()->routeIs('articles.later')" :badge="$counts['later'] ?: null" wire:navigate>À lire plus tard</flux:sidebar.item>
+                    <flux:sidebar.item icon="book-open" :href="route('articles.library')" :current="request()->routeIs('articles.library')" :badge="$counts['library'] ?: null" wire:navigate>Ma bibliothèque</flux:sidebar.item>
+                </flux:sidebar.group>
+
+                <flux:sidebar.group heading="Explorer" class="grid">
                     <flux:sidebar.item icon="newspaper" :href="route('articles.all')" :current="request()->routeIs('articles.all')" wire:navigate>Tous les articles</flux:sidebar.item>
-                    @can('manage-watch')<flux:sidebar.item icon="rss" :href="route('sources')" :current="request()->routeIs('sources')" wire:navigate>Sources RSS</flux:sidebar.item>@endcan
-                    <flux:sidebar.item icon="clock" :href="route('history')" :current="request()->routeIs('history')" wire:navigate>Historique</flux:sidebar.item>
+                    <flux:sidebar.item icon="archive-box-x-mark" :href="route('articles.irrelevant')" :current="request()->routeIs('articles.irrelevant')" wire:navigate>Écartés par l’IA</flux:sidebar.item>
                     <flux:sidebar.item icon="chart-bar" :href="route('statistics')" :current="request()->routeIs('statistics')" wire:navigate>Statistiques</flux:sidebar.item>
-                    @can('manage-watch')<flux:sidebar.item icon="adjustments-horizontal" :href="route('watch.settings')" :current="request()->routeIs('watch.settings')" wire:navigate>Paramètres de veille</flux:sidebar.item>@endcan
-                    <flux:sidebar.item icon="cog-6-tooth" :href="route('profile.edit')" :current="request()->routeIs('*.edit')" wire:navigate>Mon compte</flux:sidebar.item>
+                </flux:sidebar.group>
+
+                <flux:sidebar.group heading="Pilotage" class="grid">
+                    <flux:sidebar.item icon="arrow-path" :href="route('history')" :current="request()->routeIs('history')" wire:navigate>Collectes</flux:sidebar.item>
+                    @can('manage-watch')
+                        <flux:sidebar.item icon="rss" :href="route('sources')" :current="request()->routeIs('sources')" wire:navigate>Sources RSS</flux:sidebar.item>
+                        <flux:sidebar.item icon="adjustments-horizontal" :href="route('watch.settings')" :current="request()->routeIs('watch.settings')" wire:navigate>Paramètres de veille</flux:sidebar.item>
+                    @endcan
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 
@@ -35,7 +44,7 @@
         </flux:sidebar>
 
         <!-- Mobile User Menu -->
-        <flux:header class="lg:hidden">
+        <flux:header class="sticky top-0 z-20 border-b border-zinc-200/70 bg-white/75 backdrop-blur-xl backdrop-saturate-150 lg:hidden dark:border-zinc-800/70 dark:bg-zinc-950/75">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-3" inset="left" aria-label="Ouvrir le menu" />
 
             <x-app-logo href="{{ route('dashboard') }}" wire:navigate class="ms-2" />
