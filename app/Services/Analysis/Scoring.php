@@ -24,7 +24,8 @@ class Scoring
         $total = max(1, array_sum($weights));
         $score = 0;
         foreach ($criteria as $key => $value) {
-            $score += $value * ($weights[$key] ?? 0) / $total;
+            // Weights saved from the settings form arrive as numeric strings.
+            $score += $value * (int) ($weights[$key] ?? 0) / $total;
         }
 
         return min(100, max(0, (int) round($score)));
