@@ -104,7 +104,7 @@ class GeminiAnalyzer implements ArticleAnalyzer
             'criteria_scores' => $criteria,
             'method' => 'gemini',
             'rules_version' => Str::limit(self::VERSION.' · '.$model, 50, ''),
-        ], $categories->whereIn('slug', $result['categories'])->pluck('id')->all());
+        ], array_values($categories->whereIn('slug', $result['categories'])->map(fn (Category $c): int => $c->id)->all()));
     }
 
     /**
@@ -278,10 +278,10 @@ class GeminiAnalyzer implements ArticleAnalyzer
     /** @return list<string> French titles of the articles selected over the last three days */
     private function recentlySelected(Article $article): array
     {
-        return Article::withVerdict(RelevanceVerdict::Relevant)
+        return array_values(Article::withVerdict(RelevanceVerdict::Relevant)
             ->whereKeyNot($article->id)->where('collected_at', '>=', now()->subDays(3))
             ->with('analysis:id,article_id,title_fr')->latest('collected_at')->limit(self::RECENT_TITLES)
-            ->get(['id', 'title'])->map(fn (Article $a): string => Str::limit($a->displayTitle(), 150))->all();
+            ->get(['id', 'title'])->map(fn (Article $a): string => Str::limit($a->displayTitle(), 150))->all());
     }
 
     private function keywords(mixed $value): string

@@ -31,6 +31,6 @@ class LibraryPdf
         $font = $pdf->getFontMetrics()->getFont('DejaVu Sans', 'normal');
         $pdf->getCanvas()->page_text(42, 806, 'Veille SIO | {PAGE_NUM} / {PAGE_COUNT}', $font, 8, [0.4, 0.4, 0.4]);
 
-        return $pdf->output() ?? '';
+        return $pdf->output();
     }
 }
