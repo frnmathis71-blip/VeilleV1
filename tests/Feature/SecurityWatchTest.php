@@ -89,7 +89,9 @@ test('a mere repeat of an alert already kept is still dropped', function () {
     expect(Article::first()->analysis->verdict)->toBe(RelevanceVerdict::Irrelevant);
 });
 
-test('the prompt no longer asks gemini to keep one article out of five and describes the new focus', function () {
+test('the prompt guides gemini step by step on the new focus', function () {
+    $settings = app(WatchSettings::class);
+    $settings->save([...$settings->all(), 'watched_technologies' => 'php, laravel, filament']);
     RssSource::create(['name' => 'Flux', 'url' => 'https://example.com/feed', 'url_hash' => hash('sha256', 'x'), 'active' => true, 'reliability' => 70]);
     $this->mock(FeedFetcher::class)->shouldReceive('fetch')->andReturn(securityFeed(['a' => ['Laravel 14 released', 'New features.']]));
     fakeLukewarmGemini();
@@ -98,7 +100,10 @@ test('the prompt no longer asks gemini to keep one article out of five and descr
 
     Http::assertSent(fn (Request $request) => ! str_contains($request['systemInstruction']['parts'][0]['text'], 'un sur cinq')
         && str_contains($request['systemInstruction']['parts'][0]['text'], 'PHP et Laravel')
-        && str_contains($request['systemInstruction']['parts'][0]['text'], 'fait nouveau'));
+        && str_contains($request['systemInstruction']['parts'][0]['text'], 'fait nouveau')
+        && str_contains($request['systemInstruction']['parts'][0]['text'], 'Cercle 1 (cœur) : les technologies surveillées (php, laravel, filament)')
+        && str_contains($request['systemInstruction']['parts'][0]['text'], 'n\'écarte pas un article pour la seule raison que l\'extrait est bref')
+        && str_contains($request['systemInstruction']['parts'][0]['text'], 'Si relevant = true, score >= 60'));
 });
 
 test('the local analyzer applies the same alert rule', function () {
