@@ -22,7 +22,7 @@ function foundationArticle(): Article
 test('category seeding is idempotent and does not create demonstration accounts', function () {
     $this->seed(DatabaseSeeder::class);
     $this->seed(DatabaseSeeder::class);
-    expect(Category::count())->toBe(15)->and(User::count())->toBe(0)->and(Article::count())->toBe(0);
+    expect(Category::count())->toBe(17)->and(User::count())->toBe(0)->and(Article::count())->toBe(0);
 });
 
 test('administrator creation hashes password and grants verified private access', function () {

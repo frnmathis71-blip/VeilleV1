@@ -176,7 +176,7 @@ test('irrelevant articles are purged sooner unless a user kept them', function (
     $source = RssSource::first();
     $user = User::factory()->create();
     foreach (['irrelevant-old', 'irrelevant-kept', 'irrelevant-recent', 'relevant-old'] as $key) {
-        $article = Article::create(['rss_source_id' => $source->id, 'title' => $key, 'url' => 'https://example.com/'.$key, 'canonical_url_hash' => hash('sha256', $key), 'collected_at' => now()->subDays($key === 'irrelevant-recent' ? 5 : 40), 'analysis_status' => AnalysisStatus::Completed]);
+        $article = Article::create(['rss_source_id' => $source->id, 'title' => $key, 'url' => 'https://example.com/'.$key, 'canonical_url_hash' => hash('sha256', $key), 'collected_at' => now()->subDays($key === 'irrelevant-recent' ? 5 : 100), 'analysis_status' => AnalysisStatus::Completed]);
         $article->analysis()->create(['score' => 10, 'verdict' => str_starts_with($key, 'relevant') ? 'relevant' : 'irrelevant', 'summary' => 's', 'explanation' => 'e', 'criteria_scores' => [], 'method' => 'gemini', 'rules_version' => 'v', 'configuration_hash' => 'h', 'analyzed_at' => now()]);
         if ($key === 'irrelevant-kept') {
             $article->reviews()->create(['user_id' => $user->id, 'decision' => 'relevant']);

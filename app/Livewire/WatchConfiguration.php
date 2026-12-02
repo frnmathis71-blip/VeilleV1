@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Services\WatchSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Component;
 
@@ -35,6 +36,8 @@ class WatchConfiguration extends Component
             'settings.threshold' => 'required|integer|min:0|max:100',
             'settings.batch_size' => 'required|integer|min:1|max:100',
             'settings.collect_hour' => 'required|integer|between:0,23',
+            'settings.collect_every_hours' => ['required', 'integer', Rule::in(WatchSettings::FREQUENCIES)],
+            'settings.watched_technologies' => 'nullable|string|max:2000',
             'settings.max_run_minutes' => 'required|integer|min:5|max:600',
             'settings.max_age_days' => 'required|integer|min:0|max:365',
             'settings.retention_days' => 'required|integer|min:30|max:3650',
@@ -61,6 +64,7 @@ class WatchConfiguration extends Component
             Category::whereIn('id', $this->monitored)->update(['is_monitored' => true]);
         });
         $this->settings['collect_hour'] = (int) $this->settings['collect_hour'];
+        $this->settings['collect_every_hours'] = (int) $this->settings['collect_every_hours'];
         $this->message = 'Paramètres enregistrés. Prochaine collecte automatique : '.$settings->nextPlannedLabel().'. Ils s’appliquent aux prochaines analyses ; « php artisan veille:reanalyze --all » fait rejuger les articles existants.';
     }
 

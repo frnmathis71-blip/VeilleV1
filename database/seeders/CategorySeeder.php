@@ -25,6 +25,8 @@ class CategorySeeder extends Seeder
             'open-source' => 'Open source et logiciels',
             'bases-de-donnees' => 'Bases de données',
             'technologies-emergentes' => 'Technologies émergentes',
+            'php-laravel' => 'PHP, Laravel et écosystème',
+            'vulnerabilites' => 'Vulnérabilités et correctifs de sécurité',
         ];
         foreach ($categories as $slug => $name) {
             Category::firstOrCreate(['slug' => $slug], ['name' => $name, 'keywords' => [], 'is_monitored' => true]);

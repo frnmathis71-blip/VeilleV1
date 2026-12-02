@@ -33,6 +33,10 @@ if ($status === 0) {
     $status = $kernel->handle(new ArrayInput(['command' => 'db:seed', '--class' => 'Database\\Seeders\\CategorySeeder', '--force' => true]), $output);
 }
 if ($status === 0) {
+    // Watch sources (PHP, Laravel, languages, cybersecurity): added once, archived ones are never brought back.
+    $status = $kernel->handle(new ArrayInput(['command' => 'db:seed', '--class' => 'Database\\Seeders\\SourceSeeder', '--force' => true]), $output);
+}
+if ($status === 0) {
     $status = $kernel->handle(new ArrayInput(['command' => 'veille:cron']), $output);
 }
 $kernel->terminate(new ArrayInput([]), $status);
