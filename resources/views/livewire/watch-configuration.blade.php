@@ -1,5 +1,5 @@
-<div class="mx-auto max-w-5xl space-y-6">
-    <h1 class="text-3xl font-semibold">Paramètres de veille</h1>
+<div class="mx-auto max-w-5xl space-y-6 pb-24">
+    <x-page-header eyebrow="Pilotage" title="Paramètres de veille" lede="Ce que la veille collecte, comment l’IA trie, et combien de temps les articles sont gardés." />
     @if($message)<p class="notice" role="status">{{ $message }}</p>@endif
     <form wire:submit="save" class="space-y-6">
         <section class="panel grid gap-4 sm:grid-cols-2"><h2 class="text-xl font-semibold sm:col-span-2">Collecte et sélection</h2>
@@ -37,6 +37,12 @@
             <p class="text-sm text-zinc-500">Total attendu : 100 %. L’originalité est notée par l’IA (valeur neutre de 50/100 en analyse locale).</p>
         </section>
         <section class="panel space-y-3"><h2 class="text-xl font-semibold">Catégories surveillées</h2><div class="grid gap-3 sm:grid-cols-2">@foreach($categories as $category)<flux:checkbox wire:model="monitored" :value="$category->id" :label="$category->name" />@endforeach</div></section>
-        <flux:button type="submit" variant="primary">Enregistrer les paramètres</flux:button>
+        {{-- Save stays within reach on this long form. --}}
+        <div class="pointer-events-none sticky bottom-4 z-20 flex justify-end">
+            <div class="float-bar pointer-events-auto bg-white/80 text-zinc-700 dark:bg-zinc-800/85 dark:text-zinc-200 border-zinc-200/80">
+                <span class="hidden ps-1 text-sm sm:inline">S’applique aux prochaines analyses.</span>
+                <flux:button type="submit" variant="primary" class="rounded-full!">Enregistrer les paramètres</flux:button>
+            </div>
+        </div>
     </form>
 </div>

@@ -216,7 +216,7 @@ test('settings page saves the ai profile and new pages are reachable', function 
 
     expect(app(WatchSettings::class)->all()['ai_profile'])->toBe('Uniquement la cybersécurité.');
     $this->get(route('watch.settings'))->assertOk()->assertSee('Tri par l’IA (Gemini)', false);
-    $this->get(route('articles.irrelevant'))->assertOk()->assertSee('Articles impertinents');
+    $this->get(route('articles.irrelevant'))->assertOk()->assertSee('Écartés par l’IA');
 });
 
 test('titles are translated into French and the original stays visible', function () {
