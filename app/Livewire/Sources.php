@@ -29,6 +29,8 @@ class Sources extends Component
 
     public bool $active = true;
 
+    public bool $alwaysRelevant = false;
+
     public string $message = '';
 
     public function mount(): void
@@ -46,11 +48,12 @@ class Sources extends Component
         $this->language = $source->language ?? '';
         $this->reliability = $source->reliability;
         $this->active = $source->active;
+        $this->alwaysRelevant = $source->always_relevant;
     }
 
     public function cancel(): void
     {
-        $this->reset('editing', 'name', 'url', 'language', 'reliability', 'active');
+        $this->reset('editing', 'name', 'url', 'language', 'reliability', 'active', 'alwaysRelevant');
         $this->resetValidation();
     }
 
@@ -61,7 +64,10 @@ class Sources extends Component
             'name' => 'required|string|max:255', 'url' => 'required|url:http,https|max:2000',
             'language' => ['nullable', Rule::in(['fr', 'en', ''])],
             'reliability' => 'required|integer|min:0|max:100', 'active' => 'boolean',
+            'alwaysRelevant' => 'boolean',
         ]);
+        $data['always_relevant'] = $data['alwaysRelevant'];
+        unset($data['alwaysRelevant']);
         try {
             $host = $urls->validate($this->url);
             $urls->resolve($host);

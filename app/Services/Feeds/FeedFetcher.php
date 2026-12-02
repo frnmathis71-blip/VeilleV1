@@ -12,21 +12,40 @@ class FeedFetcher
 
     public function __construct(private PublicUrl $urls) {}
 
-    public function fetch(string $url): string
+    /**
+     * Downloads a feed. Redirects are followed (each hop validated again against the SSRF rules):
+     * sites move their feeds (CERT-FR moved to cert.cyber.gouv.fr) and refusing them silently stopped those sources.
+     *
+     * @param  string|null  $movedTo  set to the new address when every redirect was permanent (301/308), so the source can be updated
+     */
+    public function fetch(string $url, ?string &$movedTo = null): string
     {
         if ($url === '') {
             throw new RuntimeException('URL du flux obligatoire.');
         }
-        // Redirects are refused for feeds: administrators can enter the final feed URL.
-        $response = $this->request($url, 'application/rss+xml, application/atom+xml, application/xml, text/xml', 2_000_000, false, 'VeilleSIO/1.0 RSS reader');
-        if ($response['truncated']) {
-            throw new RuntimeException('Le flux dépasse la limite de 2 Mo.');
-        }
-        if (! $response['ok'] || $response['code'] !== 200) {
-            throw new RuntimeException('Flux indisponible (HTTP '.$response['code'].'). Les redirections sont refusées : utilisez l’URL finale.');
-        }
+        $movedTo = null;
+        $permanent = true;
+        for ($hop = 0; $hop <= self::MAX_REDIRECTS; $hop++) {
+            $response = $this->request($url, 'application/rss+xml, application/atom+xml, application/xml, text/xml', 2_000_000, false, 'VeilleSIO/1.0 RSS reader');
+            if ($response['code'] >= 300 && $response['code'] < 400 && $response['location'] !== null) {
+                $permanent = $permanent && in_array($response['code'], [301, 308], true);
+                $url = self::resolve($url, $response['location']);
 
-        return $response['body'];
+                continue;
+            }
+            if ($response['truncated']) {
+                throw new RuntimeException('Le flux dépasse la limite de 2 Mo.');
+            }
+            if (! $response['ok'] || $response['code'] !== 200) {
+                throw new RuntimeException('Flux indisponible (HTTP '.$response['code'].').');
+            }
+            if ($hop > 0 && $permanent) {
+                $movedTo = $url;
+            }
+
+            return $response['body'];
+        }
+        throw new RuntimeException('Trop de redirections pour ce flux.');
     }
 
     /**

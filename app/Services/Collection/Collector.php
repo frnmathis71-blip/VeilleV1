@@ -165,7 +165,8 @@ class Collector
                 try {
                     $state->update(['status' => CollectionStatus::Running, 'started_at' => $state->started_at ?? now(), 'attempts' => $state->attempts + 1]);
                     $source->update(['last_attempt_at' => now()]);
-                    $entries = $this->parser->parse($this->fetcher->fetch($source->url));
+                    $entries = $this->parser->parse($this->fetcher->fetch($source->url, $movedTo));
+                    $this->followMove($source, $movedTo);
                     $state->update(['entries' => array_map(fn (FeedEntry $entry) => $entry->toArray(), $entries), 'discovered_count' => count($entries), 'error' => null, 'retry_at' => null]);
                     $source->update(['last_success_at' => now(), 'last_error' => null]);
                 } catch (Throwable $e) {
@@ -237,6 +238,19 @@ class Collector
 
             return $item;
         });
+    }
+
+    /** The feed answered from a new permanent address: keep it, unless another source already uses it. */
+    private function followMove(RssSource $source, ?string $movedTo): void
+    {
+        if ($movedTo === null || $movedTo === $source->url) {
+            return;
+        }
+        $hash = hash('sha256', $movedTo);
+        if (! RssSource::withTrashed()->where('url_hash', $hash)->whereKeyNot($source->id)->exists()) {
+            Log::info('watch.feed_moved', ['source_id' => $source->id, 'from' => $source->url, 'to' => $movedTo]);
+            $source->update(['url' => $movedTo, 'url_hash' => $hash]);
+        }
     }
 
     public function analyzerPausedUntil(): ?Carbon
