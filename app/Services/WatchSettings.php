@@ -8,7 +8,7 @@ use Carbon\CarbonImmutable;
 
 class WatchSettings
 {
-    /** Daily collection times are expressed in the user's time zone. */
+    /** Collection times are expressed in the user's time zone. */
     public const TIMEZONE = 'Europe/Paris';
 
     /** @return array<string, mixed> */
@@ -31,14 +31,33 @@ class WatchSettings
         Setting::updateOrCreate(['key' => 'watch'], ['value' => $values]);
     }
 
-    /** Most recent planned collection time (today at the chosen hour, or yesterday if that hour has not come yet). */
+    /** Hours between two automatic collections: a divisor of 24, so the slots fall at the same times every day. */
+    public const FREQUENCIES = [1, 2, 3, 4, 6, 8, 12, 24];
+
+    public function everyHours(): int
+    {
+        $hours = (int) ($this->all()['collect_every_hours'] ?? 24);
+
+        return in_array($hours, self::FREQUENCIES, true) ? $hours : 24;
+    }
+
+    /**
+     * Most recent planned collection time. Slots start at the chosen hour and repeat every
+     * "collect_every_hours" hours (hourly by default, so feeds never drop articles between two passes).
+     */
     public function lastPlannedAt(?CarbonImmutable $now = null): CarbonImmutable
     {
         $now = ($now ?? CarbonImmutable::now())->setTimezone(self::TIMEZONE);
-        $hour = max(0, min(23, (int) $this->all()['collect_hour']));
-        $slot = $now->setTime($hour, 0);
+        $anchor = max(0, min(23, (int) $this->all()['collect_hour']));
+        $every = $this->everyHours();
+        for ($back = 0; $back < 24; $back++) {
+            $slot = $now->subHours($back);
+            if ((($slot->hour - $anchor) % $every + $every) % $every === 0) {
+                return $slot->setTime($slot->hour, 0);
+            }
+        }
 
-        return $slot->greaterThan($now) ? $slot->subDay() : $slot;
+        return $now->setTime($anchor, 0); // Unreachable: every frequency divides 24.
     }
 
     /** True when the planned collection of the current day has not been started yet. */
@@ -62,6 +81,9 @@ class WatchSettings
         if ($this->collectionDue()) {
             return 'au prochain passage du cron (celle de '.$this->lastPlannedAt()->format('H:i').' n’a pas encore été lancée)';
         }
+        if ($this->everyHours() < 24) {
+            return $this->nextPlannedAt()->translatedFormat('l j F \à H:i').', puis toutes les '.($this->everyHours() === 1 ? 'heures' : $this->everyHours().' heures');
+        }
 
         return $this->nextPlannedAt()->translatedFormat('l j F \à H:i');
     }
@@ -69,6 +91,6 @@ class WatchSettings
     /** Next planned collection time, in the user's time zone. */
     public function nextPlannedAt(): CarbonImmutable
     {
-        return $this->collectionDue() ? $this->lastPlannedAt() : $this->lastPlannedAt()->addDay();
+        return $this->collectionDue() ? $this->lastPlannedAt() : $this->lastPlannedAt()->addHours($this->everyHours());
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Enums\RelevanceVerdict;
+use App\Enums\ReviewDecision;
 use App\Models\Article;
 use App\Models\ArticleAnalysis;
 use App\Models\ArticleReview;
@@ -10,6 +11,7 @@ use App\Models\Category;
 use App\Models\RssSource;
 use App\Services\WatchSettings;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -50,6 +52,14 @@ class Articles extends Component
     #[Url]
     public string $sort = 'newest';
 
+    /**
+     * Previous state of the last article sorted from the list, so the action can be undone.
+     *
+     * @var array{article_id: int, message: string, decision: string|null, decided_at: string|null, saved_for_later_at: string|null}|null
+     */
+    #[Locked]
+    public ?array $undo = null;
+
     public function mount(): void
     {
         $this->mode = match (request()->route()?->getName()) {
@@ -77,6 +87,68 @@ class Articles extends Component
     public function updated(string $property): void
     {
         $this->resetPage();
+    }
+
+    /** Filters other than the search and the sort order, for the « Filtres » counter. */
+    public function activeFilters(): int
+    {
+        return count(array_filter([$this->category, $this->source, $this->from, $this->to, $this->score, $this->reading, $this->decision], fn (string $v): bool => $v !== ''));
+    }
+
+    public function resetFilters(): void
+    {
+        $this->reset('search', 'category', 'source', 'from', 'to', 'score', 'reading', 'decision');
+        $this->resetPage();
+    }
+
+    /**
+     * Sorts an article without opening it: keep it in the library, drop it, or set it aside.
+     * Choosing the state the article already has removes it (a second click undoes the first).
+     */
+    public function triage(int $articleId, string $action): void
+    {
+        abort_unless(in_array($action, ['relevant', 'rejected', 'later'], true), 422);
+        $article = Article::findOrFail($articleId);
+        $review = ArticleReview::firstOrNew(['article_id' => $article->id, 'user_id' => auth()->id()]);
+        $this->undo = [
+            'article_id' => $article->id,
+            'decision' => $review->decision?->value,
+            'decided_at' => $review->decided_at?->toIso8601String(),
+            'saved_for_later_at' => $review->saved_for_later_at?->toIso8601String(),
+            'message' => '',
+        ];
+        if ($action === 'later') {
+            $review->saved_for_later_at = $review->saved_for_later_at ? null : Carbon::now();
+            $message = $review->saved_for_later_at ? 'Mis de côté pour plus tard.' : 'Retiré de la liste de lecture.';
+        } else {
+            $clear = $review->decision?->value === $action;
+            $review->decision = $clear ? null : ReviewDecision::from($action);
+            $review->decided_at = $clear ? null : Carbon::now();
+            $message = $clear ? 'Décision retirée.' : ($action === 'relevant' ? 'Ajouté à votre bibliothèque.' : 'Article écarté.');
+        }
+        $review->save();
+        $this->undo['message'] = $message;
+    }
+
+    public function undoTriage(): void
+    {
+        if ($this->undo === null) {
+            return;
+        }
+        $review = ArticleReview::firstOrNew(['article_id' => $this->undo['article_id'], 'user_id' => auth()->id()]);
+        $review->decision = $this->undo['decision'] !== null ? ReviewDecision::from($this->undo['decision']) : null;
+        $review->decided_at = $this->undo['decided_at'] !== null ? Carbon::parse($this->undo['decided_at']) : null;
+        $review->saved_for_later_at = $this->undo['saved_for_later_at'] !== null ? Carbon::parse($this->undo['saved_for_later_at']) : null;
+        $review->save();
+        $this->undo = null;
+    }
+
+    /** The undo bar hides itself after a few seconds, unless another article was sorted meanwhile. */
+    public function dismissUndo(int $articleId): void
+    {
+        if ($this->undo !== null && $this->undo['article_id'] === $articleId) {
+            $this->undo = null;
+        }
     }
 
     /** @return Builder<Article> */
@@ -150,7 +222,7 @@ class Articles extends Component
     public function render(): View
     {
         $title = match ($this->mode) {
-            'today' => 'Pertinents du jour', 'interesting' => 'Articles pertinents', 'irrelevant' => 'Articles impertinents',
+            'today' => 'Pertinents du jour', 'interesting' => 'À trier', 'irrelevant' => 'Écartés par l’IA',
             'later' => 'À lire plus tard', 'library' => 'Ma bibliothèque', default => 'Tous les articles'
         };
 

@@ -15,7 +15,7 @@
 @fluxAppearance
 <style>
     /* Kept inline so the article grid stays spaced and responsive even before "npm run build". */
-    .tile-grid { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+    .tile-grid { display: grid; gap: 1.25rem; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
     [x-cloak] { display: none !important; }
     /* CODENYR logo: dark wordmark on light theme, white wordmark on dark theme. */
     .brand-logo-dark { display: none; }

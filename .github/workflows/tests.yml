@@ -30,6 +30,11 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
+          # The npm cache step runs the bundled npm 10, which package.json refuses (devEngines asks for npm 12.2.0).
+          package-manager-cache: false
+
+      - name: Setup npm
+        run: npm install --global npm@12.2.0
 
       - name: Setup Application
         run: composer setup

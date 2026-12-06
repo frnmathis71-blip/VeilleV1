@@ -46,10 +46,16 @@ class LocalAnalyzer implements ArticleAnalyzer
         if ($article->published_at === null) {
             $explanation .= ' Date de publication inconnue.';
         }
-        DB::transaction(function () use ($article, $settings, $criteria, $score, $summary, $explanation, $categories): void {
+        $threshold = (int) ($settings['threshold'] ?? config('watch.defaults.threshold'));
+        $alert = $excluded ? null : Scoring::criticalAlert($article, $settings);
+        if ($alert !== null) {
+            $score = max($score, $threshold);
+            $explanation = $alert.' '.$explanation;
+        }
+        DB::transaction(function () use ($article, $settings, $criteria, $score, $summary, $explanation, $categories, $threshold): void {
             $article->analysis()->updateOrCreate(['article_id' => $article->id], [
                 'score' => $score,
-                'verdict' => $score >= (int) ($settings['threshold'] ?? 70) ? RelevanceVerdict::Relevant : RelevanceVerdict::Irrelevant,
+                'verdict' => $score >= $threshold ? RelevanceVerdict::Relevant : RelevanceVerdict::Irrelevant,
                 'summary' => $summary, 'summary_language' => $article->language,
                 'explanation' => $explanation, 'criteria_scores' => $criteria, 'method' => 'local',
                 'rules_version' => self::VERSION, 'configuration_hash' => hash('sha256', json_encode($settings, JSON_THROW_ON_ERROR)),
